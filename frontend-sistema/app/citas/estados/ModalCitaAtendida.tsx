@@ -23,6 +23,8 @@ import {
   textareaClass,
 } from './ModalBase';
 import HojaDiagnostico from './HojaDiagnostico';
+import { paginaDiagnostico } from './paginaDiagnostico';
+import { imprimirDocumento, nombreDeArchivo } from '../../../lib/impresion/imprimirDocumento';
 import SelectorExamenes from './SelectorExamenes';
 import type { DatosFormDiagnostico, ExamenCatalogoOpcion } from './ModalCitaDiagnostico';
 
@@ -365,16 +367,18 @@ export default function ModalCitaAtendida({
 
   const hayEdicion = editando !== null;
 
-  /* La clase en <body> hace que el CSS de impresión muestre solo la hoja;
-     se quita al terminar de imprimir (o cancelar el diálogo). */
-  const imprimirDiagnostico = () => {
-    document.body.classList.add('imprimiendo-informe');
-    window.addEventListener(
-      'afterprint',
-      () => document.body.classList.remove('imprimiendo-informe'),
-      { once: true },
-    );
-    window.print();
+  const [errorImpresion, setErrorImpresion] = useState('');
+  const imprimirDiagnostico = async () => {
+    setErrorImpresion('');
+    try {
+      await imprimirDocumento({
+        clave: 'diagnostico',
+        diseno: paginaDiagnostico(cita),
+        nombreArchivo: nombreDeArchivo('Informe-atencion', cita.dni, cita.fecha),
+      });
+    } catch (e) {
+      setErrorImpresion(e instanceof Error ? e.message : 'No se pudo preparar el documento.');
+    }
   };
 
   /* Acciones comunes de cada tarjeta */
@@ -488,6 +492,12 @@ export default function ModalCitaAtendida({
         diagnostico={diagActual}
         examenes={examenes}
       />
+
+      {errorImpresion && (
+        <p role="alert" className="mb-3 text-xs font-semibold text-red-600">
+          {errorImpresion}
+        </p>
+      )}
 
       {/* =====================================================
           PACIENTE Y CITA (franja a lo ancho, solo lectura)

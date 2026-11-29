@@ -1,0 +1,53 @@
+/* =========================================================
+   BASE COMÚN DE DOCUMENTOS IMPRIMIBLES (ver imprimirDocumento.ts)
+
+   Cada documento se dibuja en un portal de <body> dentro de
+   <div class="hoja-impresion" data-hoja="...">, oculto en pantalla. Al imprimir
+   se marca el elegido con .hoja-activa y solo se ve ese.
+
+   El tamaño y los márgenes de página, el pie, la numeración y el encabezado de
+   continuación NO van aquí: dependen de cada documento y se agregan como reglas
+   @page solo mientras se imprime. El diseño propio de cada documento va en su
+   hoja de estilos.
+========================================================= */
+
+.hoja-impresion {
+  display: none;
+}
+
+/* Se muestra fuera de la pantalla un instante para medir su altura. */
+.hoja-impresion.doc-midiendo {
+  display: block;
+  position: fixed;
+  left: -10000px;
+  top: 0;
+}
+
+@media print {
+  /* El layout de la app usa alturas al 100 % y body flex; así los saltos de
+     página no se calculan bien, por eso se anulan mientras se imprime. */
+  html:has(> body.imprimiendo-informe),
+  body.imprimiendo-informe {
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+
+  /* Oculta toda la app y las demás hojas. */
+  body.imprimiendo-informe > *:not(.hoja-activa) {
+    display: none !important;
+  }
+
+  body.imprimiendo-informe > .hoja-impresion.hoja-activa {
+    display: block;
+  }
+
+  .hoja-impresion,
+  .hoja-impresion * {
+    /* Sin esto el navegador no imprime los colores de fondo. */
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

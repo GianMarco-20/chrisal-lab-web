@@ -4,7 +4,8 @@ import { useState, type ReactNode } from 'react';
 import type { DetalleOrden, OrdenExamen } from '../../lib/api';
 import { FormatoResultado, resultadoLegible, tieneFormato } from './formatos';
 import HojaResultadosLab from './HojaResultadosLab';
-import { descargarHojaPdf, nombreArchivoPdf } from './descargarPdf';
+import { paginaResultadosLab } from './paginaResultadosLab';
+import { imprimirDocumento, nombreDeArchivo } from '../../lib/impresion/imprimirDocumento';
 
 /* =========================================================
    DETALLE DE UNA ORDEN DE LABORATORIO, según su estado
@@ -227,39 +228,29 @@ export default function DetalleOrdenLab({
   const { tono, subtitulo } = configuracion(estado);
 
   // Hay una hoja oculta por cada informe posible: 'completa' (todos los
-  // exámenes) y una por examen ('examen-<id>'). Se marca la elegida con
-  // .hoja-activa; la clase en <body> hace que el CSS de impresión muestre solo
-  // esa hoja. Todo se quita al terminar de imprimir (o cancelar el diálogo).
-  const imprimirResultados = (clave: string) => {
-    const hoja = document.querySelector(`.hoja-impresion[data-hoja="${clave}"]`);
-    hoja?.classList.add('hoja-activa');
-    document.body.classList.add('imprimiendo-informe');
-    window.addEventListener(
-      'afterprint',
-      () => {
-        document.body.classList.remove('imprimiendo-informe');
-        hoja?.classList.remove('hoja-activa');
-      },
-      { once: true },
-    );
-    window.print();
-  };
-  // Descarga el informe como PDF (misma hoja que se imprime). Guarda la clave
-  // del que se está generando para deshabilitar sus botones y mostrar el avance.
-  const [descargando, setDescargando] = useState<string | null>(null);
-  const [errorDescarga, setErrorDescarga] = useState('');
-  const descargarResultados = async (clave: string, examen?: OrdenExamen) => {
-    setErrorDescarga('');
-    setDescargando(clave);
+  // exámenes) y una por examen ('examen-<id>'). Imprimir y Descargar siguen la
+  // misma vía: el diálogo de impresión, donde el PDF se guarda con
+  // "Guardar como PDF". Se guarda la clave del que se está preparando para
+  // deshabilitar los botones mientras tanto.
+  const [preparando, setPreparando] = useState<string | null>(null);
+  const [errorImpresion, setErrorImpresion] = useState('');
+  const generarDocumento = async (clave: string, examen?: OrdenExamen) => {
+    setErrorImpresion('');
+    setPreparando(clave);
     try {
-      await descargarHojaPdf(
+      await imprimirDocumento({
         clave,
-        nombreArchivoPdf('Resultado', orden.paciente.dni, examen ? examen.examen.nombre : `orden-${orden.id}`),
-      );
+        diseno: paginaResultadosLab(detalle, examen ? [examen] : undefined),
+        nombreArchivo: nombreDeArchivo(
+          'Resultado',
+          orden.paciente.dni,
+          examen ? examen.examen.nombre : `orden-${orden.id}`,
+        ),
+      });
     } catch (e) {
-      setErrorDescarga(e instanceof Error ? e.message : 'No se pudo descargar el PDF.');
+      setErrorImpresion(e instanceof Error ? e.message : 'No se pudo preparar el documento.');
     } finally {
-      setDescargando(null);
+      setPreparando(null);
     }
   };
   const colores = TONOS[tono];
@@ -542,9 +533,10 @@ export default function DetalleOrdenLab({
                       {!anulada && tieneResultado && (
                         <button
                           type="button"
-                          onClick={() => imprimirResultados(`examen-${ex.id}`)}
+                          onClick={() => generarDocumento(`examen-${ex.id}`, ex)}
+                          disabled={preparando !== null}
                           title="Imprimir solo el resultado de este examen"
-                          className="inline-flex items-center gap-1 px-3 py-1 rounded-lg border border-[#0d7a71]/30 bg-white text-[#0d7a71] text-xs font-medium hover:bg-[#0d7a71]/5 transition-colors"
+                          className="inline-flex items-center gap-1 px-3 py-1 rounded-lg border border-[#0d7a71]/30 bg-white text-[#0d7a71] text-xs font-medium hover:bg-[#0d7a71]/5 transition-colors disabled:opacity-40"
                         >
                           <IconoImpresora className="w-3.5 h-3.5" />
                           Imprimir
@@ -554,13 +546,13 @@ export default function DetalleOrdenLab({
                       {!anulada && tieneResultado && (
                         <button
                           type="button"
-                          onClick={() => descargarResultados(`examen-${ex.id}`, ex)}
-                          disabled={descargando !== null}
-                          title="Descargar el resultado de este examen en PDF"
+                          onClick={() => generarDocumento(`examen-${ex.id}`, ex)}
+                          disabled={preparando !== null}
+                          title="En el diálogo, elige «Guardar como PDF» como destino"
                           className="inline-flex items-center gap-1 px-3 py-1 rounded-lg border border-[#0d7a71]/30 bg-white text-[#0d7a71] text-xs font-medium hover:bg-[#0d7a71]/5 transition-colors disabled:opacity-40"
                         >
                           <IconoDescarga className="w-3.5 h-3.5" />
-                          {descargando === `examen-${ex.id}` ? 'Generando…' : 'Descargar'}
+                          {preparando === `examen-${ex.id}` ? 'Preparando…' : 'Descargar'}
                         </button>
                       )}
 
@@ -599,33 +591,38 @@ export default function DetalleOrdenLab({
               <HojaResultadosLab key={ex.id} detalle={detalle} examenes={[ex]} clave={`examen-${ex.id}`} />
             ))}
 
+        {errorImpresion && (
+          <p role="alert" className="text-xs font-medium text-red-600">
+            {errorImpresion}
+          </p>
+        )}
+
         {/* IMPRIMIR / DESCARGAR (solo resultado listo) */}
         {listo && (
           <div className="space-y-2">
-            {errorDescarga && (
-              <p role="alert" className="text-xs font-medium text-red-600">
-                {errorDescarga}
-              </p>
-            )}
             <div className="flex flex-col sm:flex-row gap-2">
               <button
                 type="button"
-                onClick={() => imprimirResultados('completa')}
-                className="flex-1 h-11 rounded-xl bg-[#0d7a71] text-white text-sm font-medium hover:bg-[#0b6a62] transition-colors inline-flex items-center justify-center gap-2"
+                onClick={() => generarDocumento('completa')}
+                disabled={preparando !== null}
+                className="flex-1 h-11 rounded-xl bg-[#0d7a71] text-white text-sm font-medium hover:bg-[#0b6a62] transition-colors inline-flex items-center justify-center gap-2 disabled:opacity-40"
               >
                 <IconoImpresora />
                 Imprimir · todos los exámenes
               </button>
               <button
                 type="button"
-                onClick={() => descargarResultados('completa')}
-                disabled={descargando !== null}
+                onClick={() => generarDocumento('completa')}
+                disabled={preparando !== null}
                 className="flex-1 h-11 rounded-xl border border-[#0d7a71] bg-white text-[#0d7a71] text-sm font-medium hover:bg-[#0d7a71]/5 transition-colors inline-flex items-center justify-center gap-2 disabled:opacity-40"
               >
                 <IconoDescarga />
-                {descargando === 'completa' ? 'Generando PDF…' : 'Descargar PDF · todos los exámenes'}
+                {preparando === 'completa' ? 'Preparando…' : 'Descargar PDF · todos los exámenes'}
               </button>
             </div>
+            <p className="text-center text-[11px] text-slate-500">
+              Para descargar, elige «Guardar como PDF» como destino en la ventana de impresión.
+            </p>
           </div>
         )}
       </div>

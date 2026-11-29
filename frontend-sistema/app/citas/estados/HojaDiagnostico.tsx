@@ -7,19 +7,21 @@ import {
   formatFecha,
   formatHora,
 } from './ModalBase';
+// Reglas base de impresión (.hoja-impresion: oculta el resto de la pantalla).
+import '../../../lib/impresion/impresion.css';
 import './hoja-diagnostico.css';
 
 /* =========================================================
    HOJA IMPRIMIBLE: INFORME DE ATENCIÓN / DIAGNÓSTICO
 
    Se dibuja en un portal colgado de <body> y se mantiene oculta en
-   pantalla; los estilos (.hoja-*) y @media print están en
-   hoja-diagnostico.css. Al imprimir solo se ve esta hoja (A4), con la
-   identidad del sobre institucional: franja verde y azul marino, logo,
-   marca de agua, teléfono y dirección. Solo lleva lo que decide el
-   médico: diagnóstico, indicaciones y exámenes (sin signos vitales,
-   motivo de consulta ni síntomas). Se imprime con window.print(): el navegador
-   permite también guardarla como PDF.
+   pantalla; los estilos (.hoja-*) están en hoja-diagnostico.css. Lleva la
+   identidad del sobre institucional: franja verde y azul marino, logo y
+   marca de agua. Solo lleva lo que decide el médico: diagnóstico,
+   indicaciones y exámenes (sin signos vitales, motivo de consulta ni
+   síntomas). Se imprime o se guarda como PDF con imprimirDocumento
+   (lib/impresion); la franja del pie, la numeración y el encabezado de las
+   páginas siguientes se definen en paginaDiagnostico.ts.
 ========================================================= */
 
 interface Props {
@@ -27,10 +29,6 @@ interface Props {
   diagnostico: DiagnosticoModal;
   examenes: string[];
 }
-
-const TELEFONO = '978 162 605';
-const DIRECCION =
-  'Psje. Plaza De Armas (Espalda de la iglesia San Pedro A 1/2 cdra. de la Demuna) · Mala';
 
 function Dato({ etiqueta, valor }: { etiqueta: string; valor?: string }) {
   return (
@@ -53,10 +51,9 @@ function Bloque({ titulo, texto }: { titulo: string; texto?: string }) {
 export default function HojaDiagnostico({ cita, diagnostico, examenes }: Props) {
   const medicoAsignado =
     cita.medico && cita.medico.toLowerCase() !== 'por asignar' ? cita.medico : '';
-  const emitido = new Date().toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' });
 
   return createPortal(
-    <div className="hoja-impresion" aria-hidden="true">
+    <div className="hoja-impresion" data-hoja="diagnostico" aria-hidden="true">
       <div className="hoja">
         {/* Marca de agua: logo grande y tenue en el centro de la hoja */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -110,12 +107,6 @@ export default function HojaDiagnostico({ cita, diagnostico, examenes }: Props) 
           <p className="hoja-firma-nombre">{medicoAsignado || 'Médico tratante'}</p>
           <p className="hoja-firma-detalle">{cita.especialidad}</p>
         </div>
-
-        <footer className="hoja-pie">
-          <span className="hoja-pie-telefono">{TELEFONO}</span>
-          <span className="hoja-pie-direccion">{DIRECCION}</span>
-          <span className="hoja-pie-emision">Emitido: {emitido}</span>
-        </footer>
       </div>
     </div>,
     document.body,
