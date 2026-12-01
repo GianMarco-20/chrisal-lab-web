@@ -1,3 +1,4 @@
+import 'reflect-metadata';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { CrearPacienteDto } from './crear-paciente.dto';
@@ -35,16 +36,19 @@ describe('CrearPacienteDto', () => {
       expect(await errores(undefined)).toContain('edad');
     });
 
-    it('acepta una edad válida, también escrita como texto', async () => {
+    it('acepta edades válidas enteras y decimales, también escritas como texto', async () => {
       expect(await errores(35)).toEqual([]);
       expect(await errores('35')).toEqual([]);
       expect(await errores(0)).toEqual([]);
+      expect(await errores(12.5)).toEqual([]);
+      expect(await errores('12.5')).toEqual([]);
+      expect(await errores(0.5)).toEqual([]);
     });
 
     it('rechaza edades imposibles', async () => {
       expect(await errores(-1)).toContain('edad');
       expect(await errores(121)).toContain('edad');
-      expect(await errores(35.5)).toContain('edad');
+      expect(await errores(35.123)).toContain('edad');
       expect(await errores('abc')).toContain('edad');
     });
   });

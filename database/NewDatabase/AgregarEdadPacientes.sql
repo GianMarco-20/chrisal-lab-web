@@ -12,10 +12,12 @@
 BEGIN;
 
 ALTER TABLE pacientes
-    ADD COLUMN IF NOT EXISTS edad SMALLINT;
+    ADD COLUMN IF NOT EXISTS edad NUMERIC(5, 2);
 
 ALTER TABLE pacientes DROP CONSTRAINT IF EXISTS pacientes_edad_check;
 ALTER TABLE pacientes
-    ADD CONSTRAINT pacientes_edad_check CHECK (edad BETWEEN 0 AND 120);
+    ALTER COLUMN edad TYPE NUMERIC(5, 2) USING edad::NUMERIC(5, 2);
+ALTER TABLE pacientes
+    ADD CONSTRAINT pacientes_edad_check CHECK (edad >= 0 AND edad <= 120);
 
 COMMIT;

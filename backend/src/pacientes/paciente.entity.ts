@@ -23,9 +23,19 @@ export class Paciente {
   @Column({ type: 'varchar', length: 20, nullable: true })
   celular: string | null;
 
-  // Edad en años al momento del último registro (se vuelve a pedir en cada
-  // cita u orden). NULL en los pacientes que se registraron antes de pedirla.
-  @Column({ type: 'smallint', nullable: true })
+  // Edad en años (con hasta 2 decimales, ej. 12.5 para 12 años y 6 meses) al
+  // momento del último registro. NULL en los pacientes previos al campo.
+  @Column({
+    type: 'numeric',
+    precision: 5,
+    scale: 2,
+    nullable: true,
+    transformer: {
+      to: (value: number | null) => value,
+      from: (value: string | number | null) =>
+        value === null || value === undefined ? null : Number(value),
+    },
+  })
   edad: number | null;
 
   @CreateDateColumn({ name: 'fecha_registro', type: 'timestamp' })

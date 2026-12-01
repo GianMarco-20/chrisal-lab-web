@@ -54,7 +54,8 @@ export function validarPesoTallaPorEdad(
   edad: number | null | undefined,
 ): void {
   if (edad === null || edad === undefined) return;
-  const grupo = PESO_TALLA_POR_EDAD.find((g) => edad <= g.hasta) ?? PESO_TALLA_POR_EDAD[PESO_TALLA_POR_EDAD.length - 1];
+  const aniosCumplidos = Math.floor(edad);
+  const grupo = PESO_TALLA_POR_EDAD.find((g) => aniosCumplidos <= g.hasta) ?? PESO_TALLA_POR_EDAD[PESO_TALLA_POR_EDAD.length - 1];
   const paraEdad = `${edad} ${edad === 1 ? 'año' : 'años'}`;
 
   if (datos.peso != null && (datos.peso < grupo.peso[0] || datos.peso > grupo.peso[1])) {

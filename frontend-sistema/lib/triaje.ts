@@ -1,3 +1,5 @@
+import { formatearEdad } from './edad';
+
 /* =========================================================
    VALIDACIÓN Y ALERTAS DE TRIAJE (según la edad del paciente)
 
@@ -64,7 +66,8 @@ const GRUPO_ADULTO = GRUPOS_EDAD[GRUPOS_EDAD.length - 1];
 
 export function grupoPorEdad(edad?: number | null): GrupoEdad {
   if (edad === null || edad === undefined || Number.isNaN(edad)) return GRUPO_ADULTO;
-  return GRUPOS_EDAD.find((g) => edad <= g.hasta) ?? GRUPO_ADULTO;
+  const anios = Math.floor(edad);
+  return GRUPOS_EDAD.find((g) => anios <= g.hasta) ?? GRUPO_ADULTO;
 }
 
 /** Texto para mostrar al lado del formulario: con qué rangos se evalúa. */
@@ -73,7 +76,7 @@ export function descripcionRangos(edad?: number | null): string {
     return 'Sin edad registrada: se usan los rangos de adulto.';
   }
   const g = grupoPorEdad(edad);
-  return `Paciente de ${edad} ${edad === 1 ? 'año' : 'años'} (${g.nombre}): FC normal ${g.fc[0]}–${g.fc[1]} lpm, FR ${g.fr[0]}–${g.fr[1]} rpm.`;
+  return `Paciente de ${formatearEdad(edad)} (${g.nombre}): FC normal ${g.fc[0]}–${g.fc[1]} lpm, FR ${g.fr[0]}–${g.fr[1]} rpm.`;
 }
 
 interface Limite {
@@ -135,7 +138,7 @@ export function validarTriaje(v: ValoresTriaje, edad?: number | null): ErroresTr
     } else if (n <= 0) {
       errores[campo] = `${etiqueta} debe ser mayor que 0.`;
     } else if (n < min || n > max) {
-      const paraEdad = conEdad && (campo === 'peso' || campo === 'talla') ? ` para ${edad} ${edad === 1 ? 'año' : 'años'}` : '';
+      const paraEdad = conEdad && (campo === 'peso' || campo === 'talla') ? ` para ${formatearEdad(edad)}` : '';
       errores[campo] = `Valor imposible${paraEdad}: debe estar entre ${min} y ${max} ${unidad}.`;
     }
   });

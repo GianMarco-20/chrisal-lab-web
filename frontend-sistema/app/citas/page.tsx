@@ -13,6 +13,13 @@ import CitasTable, {
   type HorarioReprogramacion,
 } from '../../components/CitasTable';
 import TicketCitaModal from '../../components/TicketCitaModal';
+import CampoEdadPaciente from '../../components/CampoEdadPaciente';
+import {
+  calcularEdadDesdeForm,
+  descomponerEdadAForm,
+  EDAD_FORM_INICIAL,
+  type EstadoEdadForm,
+} from '../../lib/edad';
 import { useRequireSesion } from '../../lib/useSesion';
 import {
   buscarPacientePorDni,
@@ -146,7 +153,7 @@ interface NuevaCitaForm {
   apellidos: string;
   sexo: 'Masculino' | 'Femenino';
   celular: string;
-  edad: string; // texto del input; se envía como número
+  edad: EstadoEdadForm;
   especialidad: string;
   fecha: string;
   hora: string;
@@ -161,7 +168,7 @@ const FORM_INICIAL: NuevaCitaForm = {
   apellidos: '',
   sexo: 'Masculino',
   celular: '',
-  edad: '',
+  edad: EDAD_FORM_INICIAL,
   especialidad: 'Medicina General',
   fecha: '',
   hora: '',
@@ -364,7 +371,7 @@ export default function CitasPage() {
           apellidos: paciente.apellidos,
           sexo: sexoATexto(paciente.sexo),
           celular: paciente.celular ?? '',
-          edad: paciente.edad != null ? String(paciente.edad) : '',
+          edad: descomponerEdadAForm(paciente.edad),
         }));
       } else {
         setPacienteEncontrado(null);
@@ -389,11 +396,12 @@ export default function CitasPage() {
   const handleGuardarCita = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    const edad = Number(form.edad);
-    if (form.edad.trim() === '' || !Number.isInteger(edad) || edad < 0 || edad > 120) {
-      setErrorGuardar('Ingrese una edad válida (número entero entre 0 y 120 años).');
+    const resultadoEdad = calcularEdadDesdeForm(form.edad);
+    if (!resultadoEdad.ok) {
+      setErrorGuardar(resultadoEdad.error);
       return;
     }
+    const edad = resultadoEdad.edad;
 
     setErrorGuardar('');
     setGuardando(true);
@@ -881,7 +889,7 @@ export default function CitasPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                   <label htmlFor="sexo" className="mb-2 block text-sm font-semibold text-gray-700">Sexo</label>
                   <select
@@ -895,24 +903,6 @@ export default function CitasPage() {
                     <option value="Masculino">Masculino</option>
                     <option value="Femenino">Femenino</option>
                   </select>
-                </div>
-
-                <div>
-                  <label htmlFor="edad" className="mb-2 block text-sm font-semibold text-gray-700">Edad *</label>
-                  <input
-                    id="edad"
-                    name="edad"
-                    type="number"
-                    required
-                    min={0}
-                    max={120}
-                    step={1}
-                    inputMode="numeric"
-                    value={form.edad}
-                    onChange={handleFormChange}
-                    placeholder="Años"
-                    className="h-11 w-full rounded-xl border border-gray-200 px-4 text-sm text-gray-900 outline-none focus:border-[#0d7a71] focus:ring-2 focus:ring-[#0d7a71]/15"
-                  />
                 </div>
 
                 <div>
@@ -930,6 +920,15 @@ export default function CitasPage() {
                   />
                 </div>
               </div>
+
+              <CampoEdadPaciente
+                idPrefix="cita"
+                value={form.edad}
+                onChange={(edad) => {
+                  setForm((prev) => ({ ...prev, edad }));
+                  if (errorGuardar) setErrorGuardar('');
+                }}
+              />
 
               <div>
                 <label htmlFor="especialidad" className="mb-2 block text-sm font-semibold text-gray-700">Servicio *</label>

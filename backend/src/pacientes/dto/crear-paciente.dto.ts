@@ -1,8 +1,8 @@
 import { Transform, Type } from 'class-transformer';
 import {
   IsIn,
-  IsInt,
   IsNotEmpty,
+  IsNumber,
   IsOptional,
   IsString,
   Matches,
@@ -39,8 +39,12 @@ export class CrearPacienteDto {
   sexo?: string;
 
   // Obligatoria: ajusta los rangos del triaje. Se vuelve a pedir en cada cita.
+  // Permite decimales (ej. 12.5 para 12 años y 6 meses).
   @Type(() => Number)
-  @IsInt({ message: 'La edad debe ser un número entero de años' })
+  @IsNumber(
+    { allowNaN: false, allowInfinity: false, maxDecimalPlaces: 2 },
+    { message: 'La edad debe ser un número válido (hasta 2 decimales)' },
+  )
   @Min(0, { message: 'La edad no puede ser negativa' })
   @Max(120, { message: 'La edad no puede ser mayor de 120 años' })
   edad: number;

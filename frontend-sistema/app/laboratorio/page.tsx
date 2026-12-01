@@ -5,6 +5,13 @@ import Sidebar, { useSidebar } from '../../components/Sidebar';
 import { useRequireSesion } from '../../lib/useSesion';
 import DetalleOrdenLab from './DetalleOrdenLab';
 import CatalogoDetallesModal from './CatalogoDetallesModal';
+import CampoEdadPaciente from '../../components/CampoEdadPaciente';
+import {
+  calcularEdadDesdeForm,
+  descomponerEdadAForm,
+  EDAD_FORM_INICIAL,
+  type EstadoEdadForm,
+} from '../../lib/edad';
 import {
   anularOrden,
   buscarPacientePorDni,
@@ -110,7 +117,14 @@ export default function LaboratorioPage() {
   const [categorias, setCategorias] = useState<GrupoCategoria[]>([]);
   const [examenesSeleccionados, setExamenesSeleccionados] = useState<Set<string>>(new Set());
   const [paqueteSeleccionadoId, setPaqueteSeleccionadoId] = useState<string | null>(null);
-  const [formPaciente, setFormPaciente] = useState({ dni: '', nombres: '', apellidos: '', sexo: 'M' as 'M' | 'F', celular: '', edad: '' });
+  const [formPaciente, setFormPaciente] = useState({
+    dni: '',
+    nombres: '',
+    apellidos: '',
+    sexo: 'M' as 'M' | 'F',
+    celular: '',
+    edad: EDAD_FORM_INICIAL as EstadoEdadForm,
+  });
   const [pacienteEncontrado, setPacienteEncontrado] = useState<PacienteConsulta | null>(null);
   const [tipoDocumento, setTipoDocumento] = useState<'dni' | 'ce'>('dni');
   const [buscandoPaciente, setBuscandoPaciente] = useState(false);
@@ -285,7 +299,7 @@ export default function LaboratorioPage() {
     }
     setShowModalNueva(true);
     setTipoDocumento('dni');
-    setFormPaciente({ dni: '', nombres: '', apellidos: '', sexo: 'M', celular: '', edad: '' });
+    setFormPaciente({ dni: '', nombres: '', apellidos: '', sexo: 'M', celular: '', edad: EDAD_FORM_INICIAL });
     setExamenesSeleccionados(new Set());
     setPaqueteSeleccionadoId(null);
     setPacienteEncontrado(null);
@@ -322,7 +336,7 @@ export default function LaboratorioPage() {
           apellidos: p.apellidos,
           sexo: (p.sexo ?? 'M') as 'M' | 'F',
           celular: p.celular ?? '',
-          edad: p.edad != null ? String(p.edad) : '',
+          edad: descomponerEdadAForm(p.edad),
         }));
       } else {
         setPacienteEncontrado(null);
@@ -386,11 +400,12 @@ export default function LaboratorioPage() {
 
   const handleGuardarOrden = async (e: React.FormEvent) => {
     e.preventDefault();
-    const edad = Number(formPaciente.edad);
-    if (formPaciente.edad.trim() === '' || !Number.isInteger(edad) || edad < 0 || edad > 120) {
-      setErrorNueva('Ingresa una edad válida (número entero entre 0 y 120 años).');
+    const resultadoEdad = calcularEdadDesdeForm(formPaciente.edad);
+    if (!resultadoEdad.ok) {
+      setErrorNueva(resultadoEdad.error);
       return;
     }
+    const edad = resultadoEdad.edad;
     if (examenesSeleccionados.size === 0) {
       setErrorNueva('Selecciona al menos un examen.');
       return;
@@ -912,7 +927,7 @@ export default function LaboratorioPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="mb-1.5 block text-sm font-semibold text-gray-700">Sexo</label>
                   <select
@@ -924,21 +939,6 @@ export default function LaboratorioPage() {
                     <option value="M">Masculino</option>
                     <option value="F">Femenino</option>
                   </select>
-                </div>
-                <div>
-                  <label className="mb-1.5 block text-sm font-semibold text-gray-700">Edad *</label>
-                  <input
-                    type="number"
-                    required
-                    min={0}
-                    max={120}
-                    step={1}
-                    inputMode="numeric"
-                    value={formPaciente.edad}
-                    onChange={e => setFormPaciente(p => ({ ...p, edad: e.target.value }))}
-                    placeholder="Años"
-                    className="h-11 w-full rounded-xl border border-gray-200 px-4 text-sm outline-none focus:border-[#0d7a71]"
-                  />
                 </div>
                 <div>
                   <label className="mb-1.5 block text-sm font-semibold text-gray-700">Celular</label>
@@ -953,6 +953,15 @@ export default function LaboratorioPage() {
                   />
                 </div>
               </div>
+
+              <CampoEdadPaciente
+                idPrefix="lab"
+                value={formPaciente.edad}
+                onChange={(edad) => {
+                  setFormPaciente(p => ({ ...p, edad }));
+                  if (errorNueva) setErrorNueva('');
+                }}
+              />
 
               {/* Selección de exámenes con cálculo de cobro en tiempo real */}
               <div>

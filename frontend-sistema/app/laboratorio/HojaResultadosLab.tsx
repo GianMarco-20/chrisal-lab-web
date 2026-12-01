@@ -5,6 +5,7 @@ import type { DetalleOrden, OrdenExamen } from '../../lib/api';
 import { referenciaConUnidad, type FilaImpresion } from './formatos/impresion';
 import MembreteLab from './MembreteLab';
 import { datosInforme } from './paginaResultadosLab';
+import { formatearEdad } from '../../lib/edad';
 // Reglas base de impresión (.hoja-impresion: oculta el resto de la pantalla).
 import '../../lib/impresion/impresion.css';
 import './hoja-resultados.css';
@@ -66,7 +67,7 @@ export default function HojaResultadosLab({ detalle, examenes: soloEstos, clave 
   const { orden } = detalle;
   const paciente = orden.paciente;
   const sexo = paciente.sexo === 'M' ? 'Masculino' : paciente.sexo === 'F' ? 'Femenino' : '';
-  const edad = paciente.edad != null ? `${paciente.edad} ${paciente.edad === 1 ? 'año' : 'años'}` : '';
+  const edad = formatearEdad(paciente.edad);
   const { impresos, fecha, muestra } = datosInforme(detalle, soloEstos);
   // Una sola hoja de un examen lleva su nombre bajo el título; en un informe con
   // varios, cada examen lleva el suyo en el encabezado de su tabla.
