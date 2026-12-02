@@ -247,7 +247,7 @@
   .res-sello {
     display: block; /* el reset de Tailwind ya lo hace bloque: se centra con margin */
     margin: 0 auto;
-    width: 40mm;
+    width: 29mm;
     height: auto;
   }
 
@@ -302,6 +302,6 @@
   }
 
   .doc-compacta .res-sello {
-    width: 36mm;
+    width: 25mm;
   }
 }

@@ -1,10 +1,6 @@
 'use client';
 
-import {
-  calcularEdadDesdeForm,
-  type EstadoEdadForm,
-  type TipoEdadPaciente,
-} from '../lib/edad';
+import type { EstadoEdadForm, TipoEdadPaciente } from '../lib/edad';
 
 interface Props {
   value: EstadoEdadForm;
@@ -25,12 +21,6 @@ export default function CampoEdadPaciente({ value, onChange, idPrefix = 'pacient
       onChange({ tipoEdad: 'mayor', edadAnios: aniosValidos, edadMeses: '' });
     }
   };
-
-  const previewMenor =
-    value.tipoEdad === 'menor' &&
-    (value.edadAnios.trim() !== '' || value.edadMeses.trim() !== '')
-      ? calcularEdadDesdeForm(value)
-      : null;
 
   return (
     <div className="rounded-xl border border-gray-200 bg-gray-50/50 p-3.5">
@@ -83,7 +73,7 @@ export default function CampoEdadPaciente({ value, onChange, idPrefix = 'pacient
           className="h-11 w-full rounded-xl border border-gray-200 bg-white px-4 text-sm text-gray-900 outline-none focus:border-[#0d7a71] focus:ring-2 focus:ring-[#0d7a71]/15"
         />
       ) : (
-        <div className="space-y-2">
+        <div>
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label
@@ -128,12 +118,6 @@ export default function CampoEdadPaciente({ value, onChange, idPrefix = 'pacient
               />
             </div>
           </div>
-
-          {previewMenor?.ok && (
-            <p className="text-xs font-medium text-[#0d7a71]">
-              Edad calculada para registro: <span className="font-bold">{previewMenor.edad} años</span>
-            </p>
-          )}
         </div>
       )}
     </div>
