@@ -229,10 +229,24 @@
     width: 100%;
     border-collapse: collapse;
     table-layout: fixed;
+    /* Alto de las hojas que ocupará el informe (lo calcula imprimirDocumento):
+       empuja la firma al fondo de la última hoja, justo sobre la línea del
+       pie, aunque el informe sea corto. */
+    height: var(--res-alto, 263mm);
+  }
+
+  /* Al medir si el informe cabe en una hoja, el alto fijo no cuenta. */
+  .doc-midiendo .res-marco {
+    height: auto;
+  }
+
+  .res-marco > tbody > tr {
+    height: 100%;
   }
 
   .res-marco > * > tr > td {
     padding: 0;
+    vertical-align: top; /* con alto fijo, el contenido no se centra hacia abajo */
   }
 
   .res-marco > tfoot {

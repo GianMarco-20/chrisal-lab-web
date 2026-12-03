@@ -59,6 +59,39 @@ function cssDePagina({ margen, encabezado, pie }: DisenoPagina): string {
 }
 
 /**
+ * Documentos con una tabla `.res-marco` cuyo <tfoot> (la firma) debe quedar al
+ * pie de la ÚLTIMA hoja y no pegado al contenido: se le da a la tabla el alto
+ * exacto de las hojas que va a ocupar (variable --res-alto). Se calcula por
+ * defecto: si Chrome necesita una hoja más (por bloques que no se parten), la
+ * tabla simplemente crece y la firma queda donde estaba, nunca se agrega una
+ * hoja en blanco. Se mide con la tabla en alto automático (.doc-midiendo).
+ */
+function fijarAltoDelMarco(contenedor: HTMLElement, margen: DisenoPagina['margen']) {
+  const marco = contenedor.querySelector<HTMLTableElement>('.res-marco');
+  const pie = marco?.tFoot;
+  contenedor.style.removeProperty('--res-alto');
+  if (!marco || !pie) return;
+
+  const mm = (px: number) => (px * 25.4) / 96;
+  const altoPie = mm(pie.getBoundingClientRect().height);
+  const contenido = mm(marco.getBoundingClientRect().height) - altoPie;
+  const primera = A4_ALTO_MM - margen.arribaPrimera - margen.abajo;
+  const otras = A4_ALTO_MM - margen.arriba - margen.abajo;
+
+  let hojas = 1;
+  let capacidad = primera - altoPie;
+  while (contenido > capacidad && hojas < 50) {
+    hojas += 1;
+    capacidad += otras - altoPie;
+  }
+  // El alto de la tabla cuenta el <tfoot> una sola vez, pero Chrome lo repite en
+  // cada hoja: hay que descontar las repeticiones o el cuerpo se desborda a una
+  // hoja de más. Además 1 mm menos, por si un redondeo manda una línea a otra hoja.
+  const alto = primera + (otras - altoPie) * (hojas - 1) - TOLERANCIA_MM;
+  contenedor.style.setProperty('--res-alto', `${alto}mm`);
+}
+
+/**
  * Si el documento se pasa por poco de una hoja, aplica .doc-compacta (cada
  * documento define qué espacios reduce). Solo se compacta cuando así cabe en una
  * página: si de todos modos va a ocupar varias, se imprime con el diseño normal.
@@ -72,9 +105,11 @@ function ajustarCompactacion(contenedor: HTMLElement, { margen }: DisenoPagina) 
   // Mismo ancho útil que tendrá al imprimirse, para que el texto se corte igual.
   contenedor.style.width = `${A4_ANCHO_MM - 2 * margen.lados}mm`;
   try {
-    if (cabe()) return;
-    contenedor.classList.add('doc-compacta');
-    if (!cabe()) contenedor.classList.remove('doc-compacta');
+    if (!cabe()) {
+      contenedor.classList.add('doc-compacta');
+      if (!cabe()) contenedor.classList.remove('doc-compacta');
+    }
+    fijarAltoDelMarco(contenedor, margen);
   } finally {
     contenedor.classList.remove('doc-midiendo');
     contenedor.style.width = '';
@@ -165,6 +200,7 @@ export async function imprimirDocumento({ clave, diseno, nombreArchivo }: Opcion
     estilo.remove();
     document.title = tituloAnterior;
     contenedor.classList.remove('hoja-activa', 'doc-compacta');
+    contenedor.style.removeProperty('--res-alto');
     document.body.classList.remove('imprimiendo-informe');
     limpiarImpresionAnterior = null;
   };
