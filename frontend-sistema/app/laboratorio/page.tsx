@@ -121,7 +121,7 @@ export default function LaboratorioPage() {
     dni: '',
     nombres: '',
     apellidos: '',
-    sexo: 'M' as 'M' | 'F',
+    sexo: '' as 'M' | 'F' | '',
     celular: '',
     edad: EDAD_FORM_INICIAL as EstadoEdadForm,
   });
@@ -299,7 +299,7 @@ export default function LaboratorioPage() {
     }
     setShowModalNueva(true);
     setTipoDocumento('dni');
-    setFormPaciente({ dni: '', nombres: '', apellidos: '', sexo: 'M', celular: '', edad: EDAD_FORM_INICIAL });
+    setFormPaciente({ dni: '', nombres: '', apellidos: '', sexo: '', celular: '', edad: EDAD_FORM_INICIAL });
     setExamenesSeleccionados(new Set());
     setPaqueteSeleccionadoId(null);
     setPacienteEncontrado(null);
@@ -334,7 +334,7 @@ export default function LaboratorioPage() {
           ...prev,
           nombres: p.nombres,
           apellidos: p.apellidos,
-          sexo: (p.sexo ?? 'M') as 'M' | 'F',
+          sexo: (p.sexo ?? '') as 'M' | 'F' | '',
           celular: p.celular ?? '',
           edad: descomponerEdadAForm(p.edad),
         }));
@@ -418,7 +418,7 @@ export default function LaboratorioPage() {
           dni: formPaciente.dni,
           nombres: formPaciente.nombres,
           apellidos: formPaciente.apellidos,
-          sexo: formPaciente.sexo,
+          sexo: formPaciente.sexo || undefined,
           celular: formPaciente.celular || undefined,
           edad,
         },
@@ -929,13 +929,15 @@ export default function LaboratorioPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="mb-1.5 block text-sm font-semibold text-gray-700">Sexo</label>
+                  <label className="mb-1.5 block text-sm font-semibold text-gray-700">Sexo *</label>
                   <select
+                    required
                     value={formPaciente.sexo}
                     onChange={e => setFormPaciente(p => ({ ...p, sexo: e.target.value as 'M' | 'F' }))}
                     disabled={pacienteYaRegistrado}
                     className="h-11 w-full rounded-xl border border-gray-200 bg-white px-4 text-sm outline-none focus:border-[#0d7a71] disabled:bg-gray-50 disabled:text-gray-500"
                   >
+                    <option value="" disabled>Seleccione</option>
                     <option value="M">Masculino</option>
                     <option value="F">Femenino</option>
                   </select>

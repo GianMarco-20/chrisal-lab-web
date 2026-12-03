@@ -73,8 +73,13 @@ function sexoATexto(sexo: 'M' | 'F' | null): 'Masculino' | 'Femenino' {
   return sexo === 'F' ? 'Femenino' : 'Masculino';
 }
 
-function sexoACodigo(sexo: 'Masculino' | 'Femenino'): 'M' | 'F' {
-  return sexo === 'Femenino' ? 'F' : 'M';
+// En el formulario el sexo puede estar sin elegir ('').
+function sexoAForm(sexo: 'M' | 'F' | null): 'Masculino' | 'Femenino' | '' {
+  return sexo === 'F' ? 'Femenino' : sexo === 'M' ? 'Masculino' : '';
+}
+
+function sexoACodigo(sexo: 'Masculino' | 'Femenino' | ''): 'M' | 'F' | undefined {
+  return sexo === 'Femenino' ? 'F' : sexo === 'Masculino' ? 'M' : undefined;
 }
 
 // Traduce el código del backend (estados_cita.codigo) al literal que usa CitasTable.
@@ -151,7 +156,7 @@ interface NuevaCitaForm {
   dni: string;
   nombres: string;
   apellidos: string;
-  sexo: 'Masculino' | 'Femenino';
+  sexo: 'Masculino' | 'Femenino' | '';
   celular: string;
   edad: EstadoEdadForm;
   especialidad: string;
@@ -166,7 +171,7 @@ const FORM_INICIAL: NuevaCitaForm = {
   dni: '',
   nombres: '',
   apellidos: '',
-  sexo: 'Masculino',
+  sexo: '',
   celular: '',
   edad: EDAD_FORM_INICIAL,
   especialidad: 'Medicina General',
@@ -369,7 +374,7 @@ export default function CitasPage() {
           ...prev,
           nombres: paciente.nombres,
           apellidos: paciente.apellidos,
-          sexo: sexoATexto(paciente.sexo),
+          sexo: sexoAForm(paciente.sexo),
           celular: paciente.celular ?? '',
           edad: descomponerEdadAForm(paciente.edad),
         }));
@@ -891,15 +896,17 @@ export default function CitasPage() {
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label htmlFor="sexo" className="mb-2 block text-sm font-semibold text-gray-700">Sexo</label>
+                  <label htmlFor="sexo" className="mb-2 block text-sm font-semibold text-gray-700">Sexo *</label>
                   <select
                     id="sexo"
                     name="sexo"
+                    required
                     value={form.sexo}
                     onChange={handleFormChange}
                     disabled={pacienteYaRegistrado}
                     className="h-11 w-full rounded-xl border border-gray-200 bg-white px-4 text-sm text-gray-700 outline-none focus:border-[#0d7a71] focus:ring-2 focus:ring-[#0d7a71]/15 disabled:bg-gray-50 disabled:text-gray-500"
                   >
+                    <option value="" disabled>Seleccione</option>
                     <option value="Masculino">Masculino</option>
                     <option value="Femenino">Femenino</option>
                   </select>
